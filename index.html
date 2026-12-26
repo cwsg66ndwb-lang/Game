@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pixel Dash">
+<meta name="theme-color" content="#000000">
+<title>Pixel Dash</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game" width="256" height="144"></canvas>
+
+<div id="ui">
+  <div id="topbar">
+    <button class="small" id="muteBtn" aria-label="Toggle sound">SND</button>
+    <button class="small" id="pauseBtn" aria-label="Pause">II</button>
+  </div>
+  <div id="pad-left">
+    <button class="ctl" data-act="left" aria-label="Left"><span class="arrow l"></span></button>
+    <button class="ctl" data-act="right" aria-label="Right"><span class="arrow r"></span></button>
+  </div>
+  <div id="pad-right">
+    <button class="ctl round" data-act="run" aria-label="Run">RUN</button>
+    <button class="ctl round big" data-act="jump" aria-label="Jump">JUMP</button>
+  </div>
+</div>
+
+<div id="start" class="screen">
+  <h1>PIXEL DASH</h1>
+  <p>Stomp enemies, grab coins, reach the flag!</p>
+  <button id="startBtn">TAP TO PLAY</button>
+  <p class="hint">Keyboard: arrows / WASD, Space = jump, Shift = run, P = pause</p>
+</div>
+
+<div id="rotate" class="screen">
+  <div class="phone">&#8635;</div>
+  <p>Rotate your phone to landscape</p>
+</div>
+
+<script src="js/physics.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
