@@ -1,16 +1,18 @@
 // Game loop, entities, camera, HUD and state machine.
 (function () {
-  const W = 256, H = 144, T = Physics.C.TILE, STEP = 1000 / 60;
+  const W = 256, H = 144, T = Physics.C.TILE, STEP = 1000 / 60, S = Sprites.SCALE;
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
   const spr = Sprites.build();
+  // Sprites are authored at 2x; draw them at logical size on the 2x canvas.
+  function blit(img, x, y) { ctx.drawImage(img, x, y, img.width / S, img.height / S); }
 
   // states: title, play, dying, gameover, complete, win
   let mode = 'title', paused = false;
   let levelIndex = 0, lives = 3, score = 0, coins = 0;
   let level, grid, player, enemies, camX, tick = 0, timer = 0;
-  let pu, yarns = [], items = [], prevThrow = false;
+  let pu, yarns = [], items = [];
   const BIG_H = 22, SMALL_H = 14;
 
   function solid(tx, ty) {
@@ -26,7 +28,7 @@
     const ph = pu.big ? BIG_H : SMALL_H;
     player = Physics.createBody(level.start.tx * T + 3, (level.start.ty + 1) * T - ph, 10, ph);
     player.dead = false;
-    yarns = [];
+    yarns = []; Input.consumeThrow();
     items = level.items.map(function (it) { return { type: it.type, x: it.tx * T, y: it.ty * T, taken: false }; });
     enemies = level.enemies.map(function (e) {
       const b = Physics.createBody(e.tx * T + 2, e.ty * T + 2, 12, 12);
@@ -129,8 +131,7 @@
       Powerups.tick(pu);
       if (wasShield && !Powerups.isShielded(pu)) GameAudio.play('hurt');
       collectCoins(); collectItems(); syncSize();
-      if (Input.state.throw && !prevThrow) throwYarn();
-      prevThrow = Input.state.throw;
+      if (Input.consumeThrow()) throwYarn();
       enemies.forEach(updateEnemy);
       updateYarns();
       enemies.forEach(function (e) {
@@ -174,25 +175,30 @@
   }
 
   // ---- Rendering ----
+  function tileLayer(img, speed, y) {
+    const lw = img.width / S, off = -Math.floor(camX * speed) % lw;
+    for (let x = off - lw; x < W; x += lw) if (x + lw > 0) blit(img, x, y);
+  }
+
   function drawBackdrop() {
-    const th = spr.themes[Levels.levels[levelIndex].theme];
+    const key = Levels.levels[levelIndex].theme, th = spr.themes[key], L = spr.layers[key];
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    if (!th.clouds) ctx.drawImage(spr.stars, 0, 0);
-    const key = Levels.levels[levelIndex].theme;
-    const far = spr.hills[key].far, near = spr.hills[key].near;
-    const fo = -Math.floor(camX * 0.25) % 256;
-    for (let x = fo - 256; x < W; x += 256) if (x + 256 > 0) ctx.drawImage(far, x, H - 90 - 32);
-    const no = -Math.floor(camX * 0.5) % 192;
-    for (let x = no - 192; x < W; x += 192) if (x + 192 > 0) ctx.drawImage(near, x, H - 60 - 16);
+    if (!th.clouds) {
+      const sx = -Math.floor(camX * 0.05) % W;
+      for (let x = sx - W; x < W; x += W) blit(spr.stars, x, 0);
+    }
+    tileLayer(L.far, 0.2, 37);
     if (th.clouds) {
       for (let i = 0; i < 6; i++) {
         const c = spr.clouds[i % 3], span = 340;
-        let x = ((i * 130 - camX * 0.15) % span + span) % span - 60;
-        ctx.drawImage(c, Math.floor(x), 8 + (i * 17) % 40);
+        const x = ((i * 130 - camX * 0.12) % span + span) % span - 60;
+        blit(c, Math.floor(x), 6 + (i * 17) % 38);
       }
     }
+    tileLayer(L.mid, 0.4, 70);
+    tileLayer(L.near, 0.65, 84);
   }
 
   function drawTiles() {
@@ -200,29 +206,19 @@
     const cx = Math.floor(camX), frame = Math.floor(tick / 8) % 4;
     for (let ty = 0; ty < level.height; ty++) for (let tx = x0; tx <= x1 && tx < level.width; tx++) {
       const c = grid[ty][tx], px = tx * T - cx, py = ty * T;
-      if (c === '#') ctx.drawImage(ty > 0 && grid[ty - 1][tx] === '#' ? spr.dirt : spr.grass, px, py);
-      else if (c === 'B') ctx.drawImage(spr.brick, px, py);
-      else if (c === 'o') ctx.drawImage(spr.coin[frame], px, py + Math.round(Math.sin(tick / 12 + tx) * 1));
+      if (c === '#') blit(ty > 0 && grid[ty - 1][tx] === '#' ? spr.dirt : spr.grass, px, py);
+      else if (c === 'B') blit(spr.brick, px, py);
+      else if (c === 'o') blit(spr.coin[frame], px, py + Math.round(Math.sin(tick / 12 + tx) * 1));
     }
   }
 
-  // Cardboard box goal. back: interior and open flaps; front: front panel and closed lid.
+  // Cardboard box goal. back: interior and open flaps; front: front panel (flaps fold in, then lid closes).
   function drawBox(front) {
     const bx = level.box.tx * T - Math.floor(camX), by = level.box.ty * T;
-    if (bx < -T || bx > W) return;
-    const closed = mode === 'complete' && timer >= 30;
-    if (!front) {
-      ctx.fillStyle = '#5a3a1c'; ctx.fillRect(bx + 1, by + 2, 14, 14);
-      if (!closed) {
-        ctx.fillStyle = '#c8934f';
-        ctx.fillRect(bx - 1, by - 1, 5, 3); ctx.fillRect(bx + 12, by - 1, 5, 3);
-      }
-      return;
-    }
-    ctx.fillStyle = '#c8934f'; ctx.fillRect(bx + 1, by + (closed ? 1 : 7), 14, closed ? 15 : 9);
-    ctx.fillStyle = '#a5733a'; ctx.fillRect(bx + 1, by + 15, 14, 1);
-    ctx.fillStyle = '#e3b574'; ctx.fillRect(bx + 1, by + (closed ? 1 : 7), 14, 1);
-    if (closed) { ctx.fillStyle = '#a5733a'; ctx.fillRect(bx + 7, by + 1, 2, 15); }
+    if (bx < -T * 2 || bx > W) return;
+    const stage = mode === 'complete' && player.entering ? (timer >= 30 ? 2 : timer >= 20 ? 1 : 0) : 0;
+    if (!front) { if (stage === 0) blit(spr.box.back, bx - 2, by - 4); return; }
+    blit(stage === 2 ? spr.box.closed : stage === 1 ? spr.box.mid : spr.box.front, bx - 2, by - 4);
   }
 
   function drawEnemies() {
@@ -232,49 +228,49 @@
       const px = Math.floor(e.x) - cx - 2, py = Math.floor(e.y) - 2 - (e.type === 'b' ? 0 : 0);
       if (px < -20 || px > W + 20) return;
       if (!e.alive) {
-        if (e.type === 'e' && e.squash < 30) ctx.drawImage(spr.walkerFlat, px, py);
+        if (e.type === 'e' && e.squash < 30) blit(spr.walkerFlat, px, py);
         return;
       }
-      if (e.type === 'e') ctx.drawImage(spr.walker[f], px, py);
-      else if (e.type === 's') ctx.drawImage(spr.spiky[f], px, py + 1);
-      else ctx.drawImage(spr.bat[f], px, py - 2);
+      if (e.type === 'e') blit(spr.walker[f], px, py);
+      else if (e.type === 's') blit(spr.spiky[f], px, py + 1);
+      else blit(spr.bat[f], px, py - 2);
     });
   }
 
-  // Placeholder black cat walking upright (FEAT-002 replaces with sprite art).
+  // Black cat, upright. Sprite is 20 logical px wide with the feet on the hitbox bottom.
+  function catFrame() {
+    const set = pu.big ? spr.player.big : spr.player.small;
+    if (mode === 'dying' || pu.hurtFrames > 60) return set.hurt[0];
+    if (mode === 'complete' && player.entering) return set.crouch[0];
+    if (!player.onGround) return set.jump[0];
+    if (Math.abs(player.vx) > 0.2) return set.walk[Math.floor(tick / (Input.state.run ? 4 : 6)) % 4];
+    const i = Math.floor(tick / 40) % 2;
+    return tick % 240 > 228 ? set.blink[0] : set.idle[i];
+  }
+
   function drawPlayer() {
     if (mode === 'complete' && player.entering && timer >= 30) return;
-    if (pu.hurtFrames > 0 && Math.floor(tick / 3) % 2) return;
-    const cx = Math.floor(camX), f = player.facing, h = player.h;
+    if (pu.hurtFrames > 0 && pu.hurtFrames <= 60 && Math.floor(tick / 3) % 2) return;
+    const cx = Math.floor(camX), h = player.h;
     const x = Math.floor(player.x) - cx, y = Math.floor(player.y);
-    const walking = player.onGround && Math.abs(player.vx) > 0.2;
-    const step = walking ? Math.floor(tick / 6) % 2 : 0;
+    const img = catFrame(), pair = player.facing > 0 ? 0 : 1;
+    const iw = img[pair].width / S, ih = img[pair].height / S;
     ctx.save();
     if (mode === 'complete' && player.entering) {
       const s = Math.max(0.1, 1 - timer / 30);
       ctx.translate(x + player.w / 2, y + h); ctx.scale(s, s); ctx.translate(-(x + player.w / 2), -(y + h));
     }
-    const ink = '#15151c', rim = '#3a3a52';
-    // body
-    ctx.fillStyle = ink; ctx.fillRect(x + 1, y + 7, 8, h - 11);
-    // head and ears
-    ctx.fillRect(x, y + 1, 10, 7);
-    ctx.fillRect(x, y - 1, 3, 3); ctx.fillRect(x + 7, y - 1, 3, 3);
-    // legs
-    ctx.fillRect(x + 1, y + h - 4, 3, 4 - (step ? 1 : 0)); ctx.fillRect(x + 6, y + h - 4, 3, 4 - (step ? 0 : 1));
-    // tail
-    ctx.fillRect(f > 0 ? x - 3 : x + 10, y + h - 9, 3, 2); ctx.fillRect(f > 0 ? x - 3 : x + 10, y + h - 12, 2, 4);
-    // eyes
-    ctx.fillStyle = '#ffe14a';
-    ctx.fillRect(x + (f > 0 ? 5 : 2), y + 3, 2, 2); ctx.fillRect(x + (f > 0 ? 8 : 5) - (f > 0 ? 0 : 0), y + 3, 1, 2);
-    ctx.fillStyle = rim; ctx.fillRect(x + 1, y + 7, 8, 1);
-    // bell on collar when shielded
-    if (Powerups.isShielded(pu)) { ctx.fillStyle = '#ffd34e'; ctx.fillRect(x + 4, y + 8, 3, 3); }
+    blit(img[pair], Math.round(x + player.w / 2 - iw / 2), y + h - ih);
     ctx.restore();
     if (Powerups.isShielded(pu) && !(pu.shieldFrames < 120 && Math.floor(tick / 5) % 2)) {
-      ctx.strokeStyle = 'rgba(120,220,255,0.85)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(x + 5, y + h / 2, 10, h / 2 + 3, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = 'rgba(120,220,255,0.18)'; ctx.fill();
+      const ax = x + player.w / 2, ay = y + h / 2 - 1, rx = 15, ry = h / 2 + 8, pulse = 1 + Math.sin(tick / 8) * 0.04;
+      const g = ctx.createRadialGradient(ax, ay, ry * 0.4, ax, ay, ry * pulse);
+      g.addColorStop(0, 'rgba(120,220,255,0.05)'); g.addColorStop(0.8, 'rgba(120,220,255,0.22)'); g.addColorStop(1, 'rgba(200,245,255,0.6)');
+      ctx.save(); ctx.translate(ax, ay); ctx.scale(rx / ry, 1); ctx.translate(-ax, -ay);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ax, ay, ry * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(220,250,255,0.9)'; ctx.lineWidth = 0.7; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(ax - ry * 0.4, ay - ry * 0.55, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -284,25 +280,18 @@
       if (it.taken) return;
       const x = it.x - cx, y = it.y + Math.round(Math.sin(tick / 15 + it.x) * 1.5);
       if (x < -16 || x > W) return;
-      if (it.type === 'fish') {
-        ctx.fillStyle = '#6fc3ff'; ctx.fillRect(x + 3, y + 5, 9, 6); ctx.fillRect(x + 12, y + 4, 3, 8);
-        ctx.fillStyle = '#000'; ctx.fillRect(x + 5, y + 7, 1, 1);
-      } else if (it.type === 'bell') {
-        ctx.fillStyle = '#ffd34e'; ctx.fillRect(x + 4, y + 3, 8, 8); ctx.fillRect(x + 3, y + 9, 10, 3);
-        ctx.fillStyle = '#a07800'; ctx.fillRect(x + 7, y + 12, 2, 2);
-      } else {
-        ctx.fillStyle = '#e8404a'; ctx.beginPath(); ctx.arc(x + 8, y + 8, 5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ffb0b0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + 8, y + 8, 3, 0.5, 4); ctx.stroke();
-      }
+      const glow = ctx.createRadialGradient(x + 8, y + 8, 1, x + 8, y + 8, 11);
+      glow.addColorStop(0, 'rgba(255,255,200,0.35)'); glow.addColorStop(1, 'rgba(255,255,200,0)');
+      ctx.fillStyle = glow; ctx.fillRect(x - 4, y - 4, 24, 24);
+      blit(it.type === 'fish' ? spr.fish : it.type === 'bell' ? spr.bell : spr.yarnItem, x, y);
     });
   }
 
   function drawYarns() {
     const cx = Math.floor(camX);
     yarns.forEach(function (y) {
-      const x = Math.floor(y.x) - cx + 3, yy = Math.floor(y.y) + 3;
-      ctx.fillStyle = '#e8404a'; ctx.beginPath(); ctx.arc(x, yy, 3.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#ffd0d0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, yy, 2, tick / 4, tick / 4 + 3); ctx.stroke();
+      const img = spr.yarn[Math.floor(tick / 3) % 4];
+      blit(img, Math.floor(y.x) - cx + y.w / 2 - 4.5, Math.floor(y.y) + y.h / 2 - 4.5);
     });
   }
 
@@ -337,6 +326,7 @@
   }
 
   function render() {
+    ctx.setTransform(S, 0, 0, S, 0, 0);
     drawBackdrop(); drawTiles(); drawItems(); drawBox(false); drawEnemies(); drawYarns(); drawPlayer(); drawBox(true); drawHUD();
     if (mode === 'gameover') banner('GAME OVER', 'Tap to try again', '#ff6060');
     else if (mode === 'complete' && timer > 40) {

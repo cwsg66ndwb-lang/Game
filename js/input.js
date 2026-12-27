@@ -3,6 +3,7 @@ const Input = (function () {
   const state = { left: false, right: false, jump: false, run: false, throw: false };
   const pointers = new Map();   // pointerId -> action
   const keys = new Set();
+  let throwQueued = false;      // latched so a very quick tap still throws once
   const handlers = { pause: null, action: null };
 
   const KEYMAP = {
@@ -33,6 +34,7 @@ const Input = (function () {
         try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         pointers.set(e.pointerId, el.getAttribute('data-act'));
         if (handlers.action && el.getAttribute('data-act') === 'jump') handlers.action(true);
+        if (el.getAttribute('data-act') === 'throw') throwQueued = true;
         recompute();
       });
       el.addEventListener('pointermove', function (e) {
@@ -51,6 +53,7 @@ const Input = (function () {
       if (e.code === 'KeyP' || e.code === 'Escape') { if (!e.repeat && handlers.pause) handlers.pause(); return; }
       if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat && handlers.action) handlers.action(false);
       const a = KEYMAP[e.code];
+      if (a === 'throw' && !e.repeat) throwQueued = true;
       if (a) { keys.add(a); e.preventDefault(); recompute(); }
     });
     window.addEventListener('keyup', function (e) {
@@ -70,7 +73,8 @@ const Input = (function () {
     document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   }
 
-  function reset() { pointers.clear(); keys.clear(); recompute(); }
+  function reset() { pointers.clear(); keys.clear(); throwQueued = false; recompute(); }
+  function consumeThrow() { const q = throwQueued; throwQueued = false; return q; }
 
-  return { state: state, init: init, reset: reset, on: function (name, fn) { handlers[name] = fn; } };
+  return { state: state, init: init, reset: reset, consumeThrow: consumeThrow, on: function (name, fn) { handlers[name] = fn; } };
 })();
