@@ -91,8 +91,10 @@
   }
 
   function syncSize() {
-    const want = pu.big ? BIG_H : SMALL_H;
-    if (player.h !== want) Physics.resize(player, want, solid);   // growth waits if a ceiling is in the way
+    if (pu.big || pu.pendingGrow) {
+      // big only counts once the body really grew; a ceiling keeps the fish pending and growth is retried
+      Powerups.settleGrowth(pu, player.h === BIG_H || Physics.resize(player, BIG_H, solid));
+    } else if (player.h !== SMALL_H) Physics.resize(player, SMALL_H, solid);
   }
 
   function throwYarn() {
@@ -129,9 +131,10 @@
       if (ev.jumped) GameAudio.play('jump');
       const wasShield = Powerups.isShielded(pu);
       Powerups.tick(pu);
-      if (wasShield && !Powerups.isShielded(pu)) GameAudio.play('hurt');
+      if (wasShield && !Powerups.isShielded(pu)) GameAudio.play('shieldEnd');
+      const wantThrow = Input.consumeThrow() && pu.hasYarn;   // a tap latched before a yarn pickup is dropped
       collectCoins(); collectItems(); syncSize();
-      if (Input.consumeThrow()) throwYarn();
+      if (wantThrow) throwYarn();
       enemies.forEach(updateEnemy);
       updateYarns();
       enemies.forEach(function (e) {
@@ -358,6 +361,7 @@
     if (!started || mode === 'title') return;
     paused = p;
     Input.reset();
+    Input.consumeThrow();
     if (p) { GameAudio.suspend(); } else { GameAudio.resume(); last = 0; acc = 0; }
   }
 

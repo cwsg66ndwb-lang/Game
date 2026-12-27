@@ -39,6 +39,7 @@ const GameAudio = (function () {
     powerup: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.1, 'square', { delay: i * 0.06, vol: 0.4 }); }); },
     throw: function () { tone(500, 0.1, 'triangle', { slideTo: 900, vol: 0.4 }); },
     bounce: function () { tone(220, 0.06, 'triangle', { slideTo: 330, vol: 0.25 }); },
+    shieldEnd: function () { tone(1500, 0.12, 'sine', { vol: 0.3 }); tone(1000, 0.12, 'sine', { delay: 0.1, vol: 0.25 }); tone(700, 0.25, 'sine', { delay: 0.2, vol: 0.2 }); },
     shield: function () { tone(1200, 0.08, 'sine', { vol: 0.4 }); tone(1800, 0.2, 'sine', { delay: 0.06, vol: 0.3 }); },
     gameover: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.3, 'triangle', { delay: i * 0.25 }); }); }
   };

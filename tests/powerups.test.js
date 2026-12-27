@@ -112,3 +112,21 @@ test('every level has a reachable box, and items of every kind exist', () => {
   const fish = first.items.find((i) => i.type === 'fish');
   assert.ok(fish && fish.tx < 20, 'fish early in level 1');
 });
+
+test('fish under a low ceiling stays pending until growth succeeds', () => {
+  const s = PU.createState();
+  PU.collect(s, 'fish');
+  PU.settleGrowth(s, false);
+  assert.strictEqual(s.big, false);
+  assert.strictEqual(s.pendingGrow, true);
+  assert.strictEqual(PU.hit(s), 'dead');
+  const s2 = PU.createState();
+  PU.collect(s2, 'fish');
+  PU.settleGrowth(s2, false);
+  PU.settleGrowth(s2, true);
+  assert.strictEqual(s2.big, true);
+  assert.strictEqual(s2.pendingGrow, false);
+  assert.strictEqual(PU.hit(s2), 'shrink');
+  PU.settleGrowth(s2, true);   // no-op once small again
+  assert.strictEqual(s2.big, false);
+});

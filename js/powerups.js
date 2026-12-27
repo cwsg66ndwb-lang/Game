@@ -10,13 +10,21 @@ const Powerups = (function () {
   const YARN = { SIZE: 6, SPEED: 2.2, BOUNCE_V: -3.2, MAX_BOUNCES: 6, LIFETIME: 300, FALL_LIMIT: 170 };
 
   function createState() {
-    return { big: false, shieldFrames: 0, hurtFrames: 0, hasYarn: false, cooldown: 0 };
+    return { big: false, shieldFrames: 0, hurtFrames: 0, hasYarn: false, cooldown: 0, pendingGrow: false };
   }
 
   function collect(state, type) {
     if (type === 'fish') state.big = true;
     else if (type === 'bell') state.shieldFrames = SHIELD_FRAMES;   // refresh, never stack
     else if (type === 'yarn') state.hasYarn = true;
+  }
+
+  // Call after trying to grow. Big only counts once the body really grew; otherwise the
+  // fish stays pending and growth is retried when there is headroom.
+  function settleGrowth(state, grew) {
+    if (!state.big && !state.pendingGrow) return;
+    state.big = !!grew;
+    state.pendingGrow = !grew;
   }
 
   function tick(state) {
@@ -64,7 +72,7 @@ const Powerups = (function () {
   const api = {
     SHIELD_FRAMES: SHIELD_FRAMES, HURT_FRAMES: HURT_FRAMES, THROW_COOLDOWN: THROW_COOLDOWN,
     MAX_YARNS: MAX_YARNS, YARN: YARN,
-    createState: createState, collect: collect, tick: tick, isShielded: isShielded, hit: hit,
+    createState: createState, collect: collect, settleGrowth: settleGrowth, tick: tick, isShielded: isShielded, hit: hit,
     canThrow: canThrow, startThrow: startThrow, createYarn: createYarn, updateYarn: updateYarn
   };
   return api;

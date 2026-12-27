@@ -126,7 +126,9 @@ test('levels: at least 3, parse cleanly with box, start and enemies', () => {
 test('resize keeps feet fixed and refuses to grow into a ceiling', () => {
   const ceil = (tx, ty) => ty >= 5 || ty === 3 || tx < 0 || tx > 20;
   const b = P.createBody(20, 5 * T - 14, 10, 14);
-  assert.ok(P.resize(b, 22, ceil) === false || b.y + b.h === 5 * T);
+  assert.strictEqual(P.resize(b, 22, ceil), false);
+  assert.strictEqual(b.h, 14);
+  assert.strictEqual(b.y, 5 * T - 14);
   const open = (tx, ty) => ty >= 5;
   const c = P.createBody(20, 5 * T - 14, 10, 14);
   assert.ok(P.resize(c, 22, open));
