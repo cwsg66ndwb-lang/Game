@@ -24,6 +24,7 @@
     <button class="ctl" data-act="right" aria-label="Right"><span class="arrow r"></span></button>
   </div>
   <div id="pad-right">
+    <button class="ctl round yarn dim" data-act="throw" id="yarnBtn" aria-label="Throw yarn">YARN</button>
     <button class="ctl round" data-act="run" aria-label="Run">RUN</button>
     <button class="ctl round big" data-act="jump" aria-label="Jump">JUMP</button>
   </div>
@@ -31,9 +32,9 @@
 
 <div id="start" class="screen">
   <h1>PIXEL DASH</h1>
-  <p>Stomp enemies, grab coins, reach the flag!</p>
+  <p>Stomp enemies, grab coins, reach the box!</p>
   <button id="startBtn">TAP TO PLAY</button>
-  <p class="hint">Keyboard: arrows / WASD, Space = jump, Shift = run, P = pause</p>
+  <p class="hint">Keyboard: arrows / WASD, Space = jump, Shift = run, C / F = throw yarn, P = pause</p>
 </div>
 
 <div id="rotate" class="screen">
@@ -43,6 +44,7 @@
 
 <script src="js/physics.js"></script>
 <script src="js/levels.js"></script>
+<script src="js/powerups.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/input.js"></script>

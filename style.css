@@ -29,6 +29,8 @@ button {
 }
 .ctl.round { border-radius: 50%; font-size: 14px; }
 .ctl.big { width: 88px; height: 88px; font-size: 16px; }
+.ctl.yarn { width: 60px; height: 60px; font-size: 12px; background: rgba(120,200,255,0.25); }
+.ctl.dim { opacity: 0.4; }
 .ctl.active { background: rgba(255,255,255,0.5); }
 .small {
   width: 44px; height: 32px; font-size: 12px; font-weight: bold; border-radius: 8px;
@@ -53,3 +55,14 @@ button {
 .arrow { display: block; margin: 0 auto; width: 0; height: 0; border-top: 14px solid transparent; border-bottom: 14px solid transparent; }
 .arrow.l { border-right: 22px solid #fff; }
 .arrow.r { border-left: 22px solid #fff; }
+
+/* smaller phones in landscape: keep D-pad and Yarn/Run/Jump from overlapping */
+@media (max-width: 700px), (max-height: 340px) {
+  .ctl { width: 58px; height: 58px; font-size: 22px; }
+  .ctl.round { font-size: 12px; }
+  .ctl.big { width: 70px; height: 70px; font-size: 14px; }
+  .ctl.yarn { width: 50px; height: 50px; font-size: 10px; }
+  #pad-left, #pad-right { gap: 8px; }
+  #pad-left { left: calc(env(safe-area-inset-left) + 10px); }
+  #pad-right { right: calc(env(safe-area-inset-right) + 10px); }
+}

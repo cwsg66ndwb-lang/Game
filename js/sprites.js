@@ -137,19 +137,6 @@ const Sprites = (function () {
     });
     return out;
   }
-  function flagTiles() {
-    const pole = mk(16, 16), px = pole.getContext('2d');
-    px.fillStyle = '#e8e8e8'; px.fillRect(7, 0, 2, 16);
-    px.fillStyle = '#909090'; px.fillRect(8, 0, 1, 16);
-    const flag = mk(16, 16), fx = flag.getContext('2d');
-    fx.fillStyle = '#e83030'; fx.beginPath(); fx.moveTo(9, 1); fx.lineTo(16, 5); fx.lineTo(9, 9); fx.fill();
-    fx.fillStyle = '#ffffff'; fx.fillRect(10, 4, 2, 2);
-    const top = mk(16, 16), tx = top.getContext('2d');
-    tx.drawImage(pole, 0, 0);
-    tx.fillStyle = '#fcd838'; tx.fillRect(5, 0, 6, 5); tx.fillStyle = '#fff8a0'; tx.fillRect(6, 1, 2, 2);
-    return { pole: pole, flag: flag, top: top };
-  }
-
   // ---- Backdrop ----
   function cloud(w) {
     const c = mk(w, 24), x = c.getContext('2d');
@@ -184,7 +171,6 @@ const Sprites = (function () {
     if (built) return built;
     const t = { player: player, walker: walker, walkerFlat: walkerFlat, spiky: spiky, bat: bat };
     t.dirt = dirtTile(); t.grass = grassTile(); t.brick = brickTile(); t.coin = coinFrames();
-    t.flag = flagTiles();
     t.clouds = [cloud(48), cloud(32), cloud(40)];
     t.hills = {};
     Object.keys(themes).forEach(function (k) {

@@ -11,7 +11,7 @@ A dependency-free, 16-bit style side-scrolling platformer. All pixel art and chi
 | Run | RUN | Shift |
 | Pause | II button | P or Esc |
 
-Stomp walkers and bats, avoid spiky enemies (they can't be stomped), collect coins, and reach the flag. There are 3 levels and 3 lives.
+Stomp walkers and bats, avoid spiky enemies (they can't be stomped), collect coins, and reach the cardboard box. There are 3 levels and 3 lives.
 
 ## Play on iPhone
 

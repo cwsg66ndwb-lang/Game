@@ -1,6 +1,6 @@
 // Pointer Events multi-touch controls plus keyboard fallback.
 const Input = (function () {
-  const state = { left: false, right: false, jump: false, run: false };
+  const state = { left: false, right: false, jump: false, run: false, throw: false };
   const pointers = new Map();   // pointerId -> action
   const keys = new Set();
   const handlers = { pause: null, action: null };
@@ -8,11 +8,11 @@ const Input = (function () {
   const KEYMAP = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', KeyZ: 'jump',
-    ShiftLeft: 'run', ShiftRight: 'run', KeyX: 'run'
+    ShiftLeft: 'run', ShiftRight: 'run', KeyX: 'run', KeyC: 'throw', KeyF: 'throw'
   };
 
   function recompute() {
-    state.left = state.right = state.jump = state.run = false;
+    state.left = state.right = state.jump = state.run = state.throw = false;
     pointers.forEach(function (act) { state[act] = true; });
     keys.forEach(function (act) { state[act] = true; });
     document.querySelectorAll('[data-act]').forEach(function (el) {

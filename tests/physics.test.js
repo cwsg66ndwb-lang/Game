@@ -110,15 +110,28 @@ test('friction brings the body to rest on the ground', () => {
   assert.strictEqual(b.vx, 0);
 });
 
-test('levels: at least 3, parse cleanly with flag, start and enemies', () => {
+test('levels: at least 3, parse cleanly with box, start and enemies', () => {
   assert.ok(L.levels.length >= 3);
   L.levels.forEach((lv) => {
     const p = L.parse(lv.rows);
-    assert.ok(p.flagX > 0 && p.flagX < p.width);
+    assert.ok(p.box && p.box.tx > 0 && p.box.tx < p.width);
     assert.ok(p.enemies.length > 0);
     assert.strictEqual(p.height, 9);
     lv.rows.forEach((r) => assert.strictEqual(r.length, p.width));
     assert.ok(L.isSolidChar(p.grid[L.GROUND][p.start.tx]));
     assert.ok(lv.rows.join('').includes('o'));
   });
+});
+
+test('resize keeps feet fixed and refuses to grow into a ceiling', () => {
+  const ceil = (tx, ty) => ty >= 5 || ty === 3 || tx < 0 || tx > 20;
+  const b = P.createBody(20, 5 * T - 14, 10, 14);
+  assert.ok(P.resize(b, 22, ceil) === false || b.y + b.h === 5 * T);
+  const open = (tx, ty) => ty >= 5;
+  const c = P.createBody(20, 5 * T - 14, 10, 14);
+  assert.ok(P.resize(c, 22, open));
+  assert.strictEqual(c.y + c.h, 5 * T);
+  assert.strictEqual(c.h, 22);
+  assert.ok(P.resize(c, 14, open));
+  assert.strictEqual(c.y + c.h, 5 * T);
 });

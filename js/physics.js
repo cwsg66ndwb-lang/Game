@@ -79,7 +79,21 @@ const Physics = (function () {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
-  return { C: C, createBody: createBody, moveX: moveX, moveY: moveY, step: step, overlap: overlap };
+  // Change body height keeping the feet in place. Growing fails (returns false)
+  // when the extra height would embed the body in a ceiling.
+  function resize(b, newH, solid) {
+    if (newH === b.h) return true;
+    const bottom = b.y + b.h, ny = bottom - newH;
+    if (newH > b.h) {
+      const tx0 = Math.floor(b.x / T), tx1 = Math.floor((b.x + b.w - 0.001) / T);
+      const ty0 = Math.floor(ny / T), ty1 = Math.floor((b.y - 0.001) / T);
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (solid(tx, ty)) return false;
+    }
+    b.y = ny; b.h = newH;
+    return true;
+  }
+
+  return { C: C, createBody: createBody, moveX: moveX, moveY: moveY, step: step, overlap: overlap, resize: resize };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Physics;
